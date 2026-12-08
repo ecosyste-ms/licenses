@@ -66,5 +66,10 @@ RUN SECRET_KEY_BASE=1 RAILS_ENV=production bundle exec rake assets:precompile
 # Set LD_PRELOAD for runtime (not build time)
 ENV LD_PRELOAD=/usr/local/lib/libjemalloc.so.2
 
+RUN useradd --create-home app \
+ && mkdir -p tmp/pids log \
+ && chown -R app tmp log db/schema.rb
+USER app
+
 # Startup
 CMD ["bin/docker-start"]
