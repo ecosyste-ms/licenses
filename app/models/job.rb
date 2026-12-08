@@ -600,7 +600,15 @@ class Job < ApplicationRecord
   end
 
   def root_package_path?(path)
-    path.present? && !path.include?("/")
+    return false if path.blank?
+    return true unless path.include?("/")
+
+    # Java archives keep package attribution files in top-level META-INF entries.
+    jar_archive? && path.match?(%r{\AMETA-INF/[^/]+\z})
+  end
+
+  def jar_archive?
+    basename.downcase.end_with?(".jar")
   end
 
   def detection_license_ids(detection)

@@ -254,6 +254,40 @@ class JobTest < ActiveSupport::TestCase
     end
   end
 
+  test "parse_licenses treats top-level META-INF attribution as jar root package files" do
+    @job.url = "https://repo.maven.apache.org/example.jar"
+
+    Dir.mktmpdir do |dir|
+      source = File.join(dir, "source")
+      FileUtils.mkdir_p(File.join(source, "META-INF"))
+      FileUtils.mkdir_p(File.join(source, "org", "example"))
+      license_contents = "Apache License\nVersion 2.0, January 2004\n"
+      File.write(File.join(source, "META-INF", "LICENSE.txt"), license_contents)
+      File.write(File.join(source, "org", "example", "LICENSE"), license_contents)
+      assert system("bsdtar", "-cf", File.join(dir, "example.jar"), "--format", "zip", "-C", source, "META-INF", "org")
+
+      report = scan_report(expression: "Apache-2.0")
+      report["expressions"][0]["root"] = false
+      license_file = report["files"][0]
+      license_file["path"] = "META-INF/LICENSE.txt"
+      license_file["detections"] = [detection("Apache-2.0")]
+      nested_file = license_file.deep_dup
+      nested_file["path"] = "org/example/LICENSE"
+      report["files"] << nested_file
+
+      @job.expects(:licenses_as_json).with do |destination|
+        File.file?(File.join(destination, "META-INF", "LICENSE.txt")) &&
+          File.file?(File.join(destination, "org", "example", "LICENSE"))
+      end.returns(report)
+
+      results = @job.parse_licenses(dir)
+
+      assert_equal "apache-2.0", results.dig(:licenses, 0, :key)
+      assert_equal license_contents, results.dig(:licenses, 0, :content)
+      assert_equal ["META-INF/LICENSE.txt"], results[:matched_files].map { |file| file[:filename] }
+    end
+  end
+
   test "works with tar.xz archives" do
     @job.url = "https://example.com/package.tar.xz"
 
