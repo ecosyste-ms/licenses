@@ -21,7 +21,6 @@ gem "faraday"
 gem "faraday-retry"
 gem "faraday-gzip"
 gem "faraday-follow_redirects"
-gem "redis-client", "< 0.32"
 gem "sidekiq"
 gem "sidekiq-unique-jobs"
 gem 'sidekiq-status'
